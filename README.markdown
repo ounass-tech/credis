@@ -76,6 +76,66 @@ $redis->rpush('particles', array('proton','electron','neutron'));
 $particles = $redis->lrange('particles', 0, -1);
 ```
 
+## AWS ElastiCache IAM Authentication
+
+Credis supports AWS IAM authentication for ElastiCache Redis. When enabled, short-lived SigV4-signed tokens are generated automatically using the AWS SDK for PHP and refreshed transparently before they expire (tokens are valid for 15 minutes; Credis refreshes 30 seconds before expiry).
+
+IAM auth requires TLS — Credis enforces this automatically when IAM options are detected.
+
+### Requirements
+
+```shell
+composer require aws/aws-sdk-php
+```
+
+AWS credentials are resolved via the SDK's default credential provider chain: environment variables (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`), `~/.aws/credentials`, EC2 instance profiles, ECS task roles, etc. No explicit credentials need to be passed in code.
+
+### Usage
+
+Pass `iam_*` keys inside the `$tlsOptions` array (the 8th constructor parameter). They are extracted before the remaining options are forwarded to the SSL context, so standard TLS options can be combined freely.
+
+```php
+require 'Credis/Client.php';
+require 'Credis/IamTokenProvider.php';
+
+$redis = new Credis_Client(
+    'my-cluster.abc123.ng.0001.use1.cache.amazonaws.com',
+    6379,
+    null,   // $timeout
+    '',     // $persistent
+    0,      // $db
+    null,   // $password  — not used with IAM
+    null,   // $username  — not used with IAM
+    [
+        // optional: standard TLS options alongside IAM config
+        'verify_peer'      => true,
+        // required IAM options
+        'iam_region'       => 'us-east-1',
+        'iam_cluster_name' => 'my-cluster',
+        'iam_user_id'      => 'my-elasticache-iam-user',
+    ]
+);
+
+$redis->set('hello', 'world');
+echo $redis->get('hello'); // world
+```
+
+### IAM options reference
+
+| Key | Required | Description |
+|---|---|---|
+| `iam_region` | yes | AWS region of the ElastiCache cluster (e.g. `us-east-1`) |
+| `iam_cluster_name` | yes | ElastiCache cluster/replication group name |
+| `iam_user_id` | yes | ElastiCache user name that maps to an IAM identity |
+
+A `CredisException` is thrown immediately at construction if any required IAM key is missing.
+
+### How it works
+
+1. On `connect()`, Credis generates a presigned `elasticache:Connect` request (SigV4) and authenticates with Redis using the token as the password and `iam_user_id` as the username.
+2. Before every subsequent command, Credis checks whether the cached token is within 30 seconds of expiry. If so, a new token is generated and `AUTH` is issued transparently — no action required by the caller.
+3. On reconnect (e.g. after a disconnect), `connect()` is called again and a fresh token is obtained automatically.
+
 ## Clustering your servers
 
 Credis also includes a way for developers to fully utilize the [scalability of Redis cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/) by using Credis_Cluster which is an adapter for the RedisCluster class from [the Redis extension for PHP](https://github.com/phpredis/phpredis). This also works on [AWS ElastiCatch clusters](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Clusters.html).
