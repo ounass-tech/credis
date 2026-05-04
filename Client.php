@@ -650,7 +650,10 @@ class Credis_Client
         if ($this->readTimeout) {
             $this->setReadTimeout($this->readTimeout);
         }
-        if ($this->authPassword) {
+        if ($this->iamTokenProvider) {
+            [$iamUsername, $iamToken] = $this->iamTokenProvider->getAuthToken();
+            $this->auth($iamToken, $iamUsername);
+        } elseif ($this->authPassword) {
             $this->auth($this->authPassword, $this->authUsername);
         }
         if ($this->selectedDb !== 0) {

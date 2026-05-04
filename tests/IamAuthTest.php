@@ -85,4 +85,12 @@ class IamAuthTest extends TestCase
         $client = new Credis_Client('localhost', 6379);
         $this->assertInstanceOf(Credis_Client::class, $client);
     }
+
+    public function testIamTokenProviderIsInstantiatedOnIamOptions(): void
+    {
+        $client = $this->makeIamClient();
+        $ref = new ReflectionProperty(Credis_Client::class, 'iamTokenProvider');
+        $ref->setAccessible(true);
+        $this->assertInstanceOf(Credis_IamTokenProvider::class, $ref->getValue($client));
+    }
 }
