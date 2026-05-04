@@ -1023,6 +1023,11 @@ class Credis_Client
 
         $name = strtolower($name);
 
+        if ($this->iamTokenProvider && $name !== 'auth' && !$this->usePipeline && !$this->isMulti && $this->iamTokenProvider->isExpired()) {
+            [$iamUsername, $iamToken] = $this->iamTokenProvider->getAuthToken();
+            $this->auth($iamToken, $iamUsername);
+        }
+
         // Send request via native PHP
         if ($this->standalone) {
             // Early returns should verify how phpredis behaves!

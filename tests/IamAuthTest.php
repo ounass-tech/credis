@@ -93,4 +93,57 @@ class IamAuthTest extends TestCase
         $ref->setAccessible(true);
         $this->assertInstanceOf(Credis_IamTokenProvider::class, $ref->getValue($client));
     }
+
+    public function testAutoRefreshTriggeredWhenTokenExpired(): void
+    {
+        $client = $this->makeIamClient();
+
+        $mockProvider = $this->createMock(Credis_IamTokenProvider::class);
+        $mockProvider->expects($this->once())
+            ->method('isExpired')
+            ->willReturn(true);
+        $mockProvider->expects($this->once())
+            ->method('getAuthToken')
+            ->willReturn(['my-user', 'fresh-token']);
+
+        $ref = new ReflectionProperty(Credis_Client::class, 'iamTokenProvider');
+        $ref->setAccessible(true);
+        $ref->setValue($client, $mockProvider);
+
+        $connRef = new ReflectionProperty(Credis_Client::class, 'connected');
+        $connRef->setAccessible(true);
+        $connRef->setValue($client, true);
+
+        try {
+            $client->get('somekey');
+        } catch (\Throwable $e) {
+            // expected: no real connection
+        }
+    }
+
+    public function testNoRefreshWhenTokenNotExpired(): void
+    {
+        $client = $this->makeIamClient();
+
+        $mockProvider = $this->createMock(Credis_IamTokenProvider::class);
+        $mockProvider->expects($this->once())
+            ->method('isExpired')
+            ->willReturn(false);
+        $mockProvider->expects($this->never())
+            ->method('getAuthToken');
+
+        $ref = new ReflectionProperty(Credis_Client::class, 'iamTokenProvider');
+        $ref->setAccessible(true);
+        $ref->setValue($client, $mockProvider);
+
+        $connRef = new ReflectionProperty(Credis_Client::class, 'connected');
+        $connRef->setAccessible(true);
+        $connRef->setValue($client, true);
+
+        try {
+            $client->get('somekey');
+        } catch (\Throwable $e) {
+            // expected: no real connection
+        }
+    }
 }
