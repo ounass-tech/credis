@@ -13,5 +13,9 @@
             <file>tests/CredisSentinelTest.php</file>
             <file>tests/CredisStandaloneSentinelTest.php</file>
         </testsuite>
+        <testsuite name="IAM">
+            <file>tests/IamTokenProviderTest.php</file>
+            <file>tests/IamAuthTest.php</file>
+        </testsuite>
     </testsuites>
 </phpunit>
