@@ -14,7 +14,8 @@
 		"format": "./vendor/bin/php-cs-fixer fix"
 	},
 	"require": {
-		"php": ">=7.4.0"
+		"php": ">=7.4.0",
+		"aws/aws-sdk-php": "^3.0"
 	},
 	"config": {
 		"audit": {
@@ -29,7 +30,8 @@
 			"Client.php",
 			"Cluster.php",
 			"Sentinel.php",
-			"Module.php"
+			"Module.php",
+			"IamTokenProvider.php"
 		]
 	}
 }
