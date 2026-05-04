@@ -324,6 +324,16 @@ class Credis_Client
     protected $isTls = false;
 
     /**
+     * @var array|null
+     */
+    protected $iamOptions = null;
+
+    /**
+     * @var Credis_IamTokenProvider|null
+     */
+    protected $iamTokenProvider = null;
+
+    /**
      * Gets Useful Meta debug information about the SSL
      *
      * @return array|null
@@ -417,6 +427,14 @@ class Credis_Client
     }
 
     /**
+     * @return array
+     */
+    public function getTlsOptions(): array
+    {
+        return $this->tlsOptions;
+    }
+
+    /**
      * Return the selected database
      * @return int
      */
@@ -477,6 +495,33 @@ class Credis_Client
         if ($this->connected) {
             throw new CredisException('Cannot change TLS options after a connection has already been established.');
         }
+
+        $iamKeys = ['iam_region', 'iam_cluster_name', 'iam_user_id'];
+        $iamOptions = [];
+        foreach ($iamKeys as $key) {
+            if (isset($tlsOptions[$key])) {
+                $iamOptions[$key] = $tlsOptions[$key];
+                unset($tlsOptions[$key]);
+            }
+        }
+
+        if (!empty($iamOptions)) {
+            $missing = array_diff($iamKeys, array_keys($iamOptions));
+            if (!empty($missing)) {
+                throw new CredisException('Missing required IAM option(s): ' . implode(', ', $missing));
+            }
+            $this->iamOptions = $iamOptions;
+            $this->iamTokenProvider = new Credis_IamTokenProvider(
+                $iamOptions['iam_region'],
+                $iamOptions['iam_cluster_name'],
+                $iamOptions['iam_user_id']
+            );
+            $this->isTls = true;
+            if (!$this->scheme || $this->scheme === 'tcp') {
+                $this->scheme = 'tls';
+            }
+        }
+
         $this->tlsOptions = $tlsOptions;
     }
 
