@@ -48,7 +48,8 @@ class Credis_IamTokenProvider
             $url = "https://{$this->clusterName}/?Action=connect&User={$this->userId}";
             $request = new Request('GET', $url, ['host' => $this->clusterName]);
             $signedRequest = $signer->presign($request, $credentials, '+' . self::TOKEN_LIFETIME . ' seconds');
-            return (string) $signedRequest->getUri();
+            $uri = $signedRequest->getUri();
+            return $uri->getHost() . $uri->getPath() . '?' . $uri->getQuery();
         } catch (\Exception $e) {
             throw new CredisException('Failed to generate IAM auth token: ' . $e->getMessage(), 0, $e);
         }

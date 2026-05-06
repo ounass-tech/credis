@@ -30,6 +30,7 @@ class IamTokenProviderTest extends TestCase
         [$username, $token] = $provider->getAuthToken();
 
         $this->assertSame('my-user', $username);
+        $this->assertStringNotContainsString('https://', $token);
         $this->assertStringContainsString('Action=connect', $token);
         $this->assertStringContainsString('User=my-user', $token);
         $this->assertStringContainsString('X-Amz-Signature', $token);
